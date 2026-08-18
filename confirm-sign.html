@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — Review your offer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<style>
+  .sig-box {
+    border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 36px 0;
+    text-align: center; cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .sig-box:hover { border-color: var(--gold-soft-strong); background: var(--gold-soft); }
+  .sig-box[data-signed="true"] { border: 1px solid var(--gold); background: var(--gold-soft); cursor: default; }
+  .cs-links { text-align: center; display: flex; flex-direction: column; gap: 10px; }
+
+  @keyframes waitPulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+  .waiting-panel { text-align: center; width: 100%; }
+  .waiting-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--gold); margin: 0 auto var(--space-5); animation: waitPulse 1.4s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<div class="progress-rail"><div class="progress-fill"></div></div>
+
+<div class="step-shell">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content" style="max-width: 460px;">
+    <h1 class="text-h1 reveal" style="margin: 0 0 var(--space-8); text-align: center;">Review your offer</h1>
+
+    <div class="summary-card reveal" style="transition-delay:0.05s; margin-bottom: var(--space-7); width: 100%;" id="summaryCard"></div>
+
+    <p class="text-micro reveal" style="transition-delay:0.1s; text-align: center; margin: 0 0 12px;" id="termsLine"></p>
+    <p class="text-micro reveal" style="transition-delay:0.15s; text-align: center; margin: 0 0 var(--space-7);">You have the right to withdraw from this agreement within 5 business days of signing, as provided under the National Credit Act.</p>
+
+    <div id="signStage" style="width: 100%;">
+      <div class="sig-box reveal" style="transition-delay:0.2s; margin-bottom: var(--space-7); width: 100%;" id="sigBox">
+        <span class="text-caption" id="sigLabel">Tap to sign</span>
+      </div>
+
+      <button id="confirmBtn" class="btn btn-primary btn-block reveal" style="transition-delay:0.25s; margin-bottom: var(--space-5);" disabled>Confirm and sign</button>
+      <div class="field-error" id="signError" style="text-align:center; margin-bottom: var(--space-5);" hidden></div>
+
+      <div class="cs-links reveal" style="transition-delay:0.3s;">
+        <a href="offers.html" class="btn-link">Change offer</a>
+        <a href="confirm-details.html" class="btn-link" style="font-size:13px;">Edit my details</a>
+      </div>
+    </div>
+
+    <div class="waiting-panel" id="waitingPanel" hidden>
+      <div class="waiting-dot"></div>
+      <div class="text-h3" style="margin: 0 0 12px;">Confirm your email to finish</div>
+      <p class="text-body" style="margin: 0 0 var(--space-3);" id="waitingEmailLine"></p>
+      <p class="text-micro" style="margin: 0 0 var(--space-7);">Click the link we just sent — this page will continue automatically once you do.</p>
+      <a href="#" id="resendLink" class="btn-link">Resend the email</a>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/vendor-supabase.js"></script>
+<script src="assets/js/bidfinance.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script>
+  Bidfinance.initProgress('confirm-sign');
+
+  const state = Bidfinance.getState();
+  const bank = state.selectedBank || 'Standard Bank';
+  const rate = state.selectedRate ?? 11.2;
+  const monthly = state.selectedMonthly ?? Bidfinance.monthlyPayment(state.amount, rate, state.term * 12);
+  const totalRepayable = monthly * state.term * 12;
+
+  document.getElementById('summaryCard').innerHTML = `
+    <div class="summary-row"><span class="summary-row-label">Bank</span><span class="summary-row-value">${bank}</span></div>
+    <div class="summary-row"><span class="summary-row-label">Interest rate</span><span class="summary-row-value">${rate}%</span></div>
+    <div class="summary-row"><span class="summary-row-label">Loan amount</span><span class="summary-row-value">${Bidfinance.formatMoney(state.amount)}</span></div>
+    <div class="summary-row"><span class="summary-row-label">Term</span><span class="summary-row-value">${state.term} years</span></div>
+    <div class="summary-row"><span class="summary-row-label">Est. monthly payment</span><span class="summary-row-value">${Bidfinance.formatMoney(monthly)}</span></div>
+    <div class="summary-row summary-row--total"><span class="summary-row-label">Total repayable</span><span class="summary-row-value">${Bidfinance.formatMoney(totalRepayable)}</span></div>
+  `;
+  document.getElementById('termsLine').textContent =
+    `By signing, you agree to ${bank}'s terms and this offer becomes a formal application.`;
+
+  const sigBox = document.getElementById('sigBox');
+  const sigLabel = document.getElementById('sigLabel');
+  const confirmBtn = document.getElementById('confirmBtn');
+  const signError = document.getElementById('signError');
+  const signStage = document.getElementById('signStage');
+  const waitingPanel = document.getElementById('waitingPanel');
+  const waitingEmailLine = document.getElementById('waitingEmailLine');
+  const resendLink = document.getElementById('resendLink');
+
+  sigBox.addEventListener('click', () => {
+    if (sigBox.dataset.signed === 'true') return;
+    sigBox.dataset.signed = 'true';
+    sigLabel.innerHTML = '<span style="color:var(--gold); font-weight:700;">&check;</span> Signed';
+    confirmBtn.disabled = false;
+  });
+
+  let pollTimer = null;
+
+  async function finalizeSubmission() {
+    if (pollTimer) clearInterval(pollTimer);
+    const reference = Bidfinance.getState().reference
+      || ('BF-' + new Date().getFullYear() + '-' + String(Math.floor(10000 + Math.random() * 90000)));
+    await updateApplication({ status: 'submitted', reference });
+    Bidfinance.setState({ reference, totalRepayable, signedAt: new Date().toISOString() });
+    sendSummaryEmail({
+      email: state.email, name: state.name, reference, bank, rate,
+      amount: state.amount, term: state.term, monthly, totalRepayable,
+    });
+    window.location.href = 'application-confirmed.html';
+  }
+
+  async function checkIfConfirmedAndFinalize() {
+    const { data: { user } } = await window.sb.auth.getUser();
+    if (user && user.is_anonymous === false) {
+      await finalizeSubmission();
+      return true;
+    }
+    return false;
+  }
+
+  confirmBtn.addEventListener('click', async () => {
+    confirmBtn.disabled = true;
+    signError.hidden = true;
+    try {
+      await updateApplication({ signed_at: new Date().toISOString(), total_repayable: totalRepayable });
+
+      if (await checkIfConfirmedAndFinalize()) return;
+
+      const { error } = await window.sb.auth.updateUser(
+        { email: state.email },
+        { emailRedirectTo: window.location.origin + window.location.pathname }
+      );
+      if (error) throw error;
+
+      signStage.hidden = true;
+      waitingPanel.hidden = false;
+      waitingEmailLine.textContent = `We sent a confirmation link to ${state.email}.`;
+      pollTimer = setInterval(checkIfConfirmedAndFinalize, 3000);
+    } catch (err) {
+      console.error(err);
+      signError.textContent = 'Something went wrong: ' + err.message;
+      signError.hidden = false;
+      confirmBtn.disabled = false;
+    }
+  });
+
+  resendLink.addEventListener('click', async (e) => {
+    e.preventDefault();
+    try {
+      await window.sb.auth.updateUser(
+        { email: state.email },
+        { emailRedirectTo: window.location.origin + window.location.pathname }
+      );
+      waitingEmailLine.textContent = `Sent again to ${state.email}.`;
+    } catch (err) {
+      console.error(err);
+      waitingEmailLine.textContent = 'Could not resend: ' + err.message;
+    }
+  });
+
+  // Handles landing here already confirmed — either the email link redirected
+  // back to this exact page, or it opened in a new tab that shares the same
+  // Supabase session via localStorage.
+  (async () => {
+    try {
+      await ensureSession();
+      const draft = await getDraftApplication();
+      if (draft && draft.signed_at) {
+        const { data: { user } } = await window.sb.auth.getUser();
+        if (user && user.is_anonymous === false) {
+          signStage.hidden = true;
+          waitingPanel.hidden = false;
+          waitingEmailLine.textContent = 'Confirmed — finishing up…';
+          await finalizeSubmission();
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  })();
+</script>
+</body>
+</html>

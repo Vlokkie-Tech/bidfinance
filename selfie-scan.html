@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — Confirm it's you</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<style>
+  @keyframes selfieGlow { 0%,100% { box-shadow: 0 0 40px 6px rgba(217,165,74,0.22); } 50% { box-shadow: 0 0 55px 10px rgba(217,165,74,0.32); } }
+  @keyframes ringSpin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+  @keyframes checkPop { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+
+  .selfie-frame { position: relative; width: 260px; height: 260px; max-width: 80vw; max-height: 80vw; margin-bottom: var(--space-5); }
+  .selfie-ring { position: absolute; inset: 0; animation: ringSpin 3s linear infinite; }
+  .selfie-frame.is-verifying .selfie-ring { animation-duration: 0.9s; }
+  .selfie-frame.is-done .selfie-ring { display: none; }
+
+  .selfie-oval {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 73%; height: 88%; border-radius: 50%; background: var(--surface-card);
+    border: 1px solid var(--gold-soft-strong); animation: selfieGlow 2.4s ease-in-out infinite;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .selfie-frame.is-verifying .selfie-oval { animation: none; box-shadow: 0 0 60px 14px rgba(217,165,74,0.4); border-color: var(--gold); }
+  .selfie-icon { color: var(--gold); opacity: 0.85; }
+  .selfie-check { display: none; }
+  .selfie-frame.is-done .selfie-icon { display: none; }
+  .selfie-frame.is-done .selfie-check { display: flex; animation: checkPop 0.5s var(--ease-out); }
+
+  .selfie-status { font-size: 15px; color: var(--ink); margin-bottom: var(--space-9); min-height: 20px; }
+</style>
+</head>
+<body>
+
+<div class="progress-rail"><div class="progress-fill"></div></div>
+
+<div class="step-shell step-shell--center">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content" style="max-width: 440px;">
+    <h1 class="text-h1 reveal" style="margin: 0 0 12px;">Confirm it's you</h1>
+    <p class="text-lead reveal" style="transition-delay:0.05s; margin: 0 0 12px;">We'll compare a quick selfie to your ID photo — this takes a few seconds.</p>
+    <p class="text-micro reveal" style="transition-delay:0.1s; margin: 0 0 var(--space-9);">Your progress is saved — you can close this and pick up where you left off.</p>
+
+    <div class="selfie-frame reveal" style="transition-delay:0.15s;" id="selfieFrame">
+      <svg class="selfie-ring" width="260" height="260" viewBox="0 0 260 260">
+        <circle cx="130" cy="130" r="122" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+        <circle cx="130" cy="130" r="122" fill="none" stroke="var(--gold)" stroke-width="4" stroke-linecap="round" stroke-dasharray="475 766"/>
+      </svg>
+      <div class="selfie-oval">
+        <svg class="selfie-icon" width="64" height="64" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="24" r="12" stroke="currentColor" stroke-width="2"/>
+          <path d="M10 54c3-12 12-19 22-19s19 7 22 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="selfie-check">
+          <svg width="44" height="44" viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="20" stroke="var(--gold)" stroke-width="1.5"/><path d="M14 22.5L19 27.5L30 16.5" stroke="var(--gold)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="selfie-status reveal" style="transition-delay:0.18s;" id="selfieStatus">Look straight at the camera</div>
+
+    <p class="text-micro reveal" style="transition-delay:0.2s; margin: 0 0 12px;">This confirms you're a real person, not a photo — required for FICA compliance.</p>
+    <p class="text-micro reveal" style="transition-delay:0.24s; margin: 0 0 var(--space-9);">Your ID and selfie are encrypted and automatically deleted if you don't complete your application within 30 days.</p>
+
+    <button id="scanBtn" class="btn btn-primary reveal" style="transition-delay:0.3s;">Scan my face</button>
+  </div>
+</div>
+
+<script src="assets/js/bidfinance.js"></script>
+<script>
+  Bidfinance.initProgress('selfie-scan');
+
+  const frame = document.getElementById('selfieFrame');
+  const status = document.getElementById('selfieStatus');
+  const scanBtn = document.getElementById('scanBtn');
+
+  scanBtn.addEventListener('click', () => {
+    if (frame.classList.contains('is-verifying') || frame.classList.contains('is-done')) return;
+    frame.classList.add('is-verifying');
+    status.textContent = 'Scanning your face…';
+    scanBtn.disabled = true;
+
+    setTimeout(() => {
+      frame.classList.remove('is-verifying');
+      frame.classList.add('is-done');
+      status.textContent = "You're verified";
+      scanBtn.textContent = 'Continue';
+      scanBtn.disabled = false;
+      setTimeout(() => { window.location.href = 'bank-details.html'; }, 400);
+    }, 3000);
+  });
+</script>
+</body>
+</html>

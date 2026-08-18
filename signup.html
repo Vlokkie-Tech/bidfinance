@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — Create your account</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+</head>
+<body>
+
+<div class="progress-rail"><div class="progress-fill"></div></div>
+
+<div class="step-shell">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content container-form">
+    <h1 class="text-h1 reveal" style="margin: 0 0 12px; text-align: center;">Create your account</h1>
+    <p class="text-lead reveal" style="transition-delay:0.05s; margin: 0 0 var(--space-9); text-align: center;">So we can save your offers and take you into verification.</p>
+
+    <form id="signupForm" style="width: 100%;">
+      <div class="field" style="margin-bottom: var(--space-8);">
+        <div class="reveal" style="transition-delay:0.1s;">
+          <label class="field-label" for="fullName">Full name</label>
+          <input id="fullName" class="input" type="text" placeholder="Your full name" autocomplete="name" required>
+        </div>
+        <div class="reveal" style="transition-delay:0.15s;">
+          <label class="field-label" for="email">Email</label>
+          <input id="email" class="input" type="email" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="reveal" style="transition-delay:0.2s;">
+          <label class="field-label" for="mobile">Mobile number</label>
+          <input id="mobile" class="input" type="tel" placeholder="082 000 0000" autocomplete="tel" required>
+        </div>
+      </div>
+
+      <label class="checkbox-row reveal" style="transition-delay:0.25s; margin-bottom: var(--space-7);">
+        <input id="consent" class="checkbox-box" type="checkbox">
+        <span class="text-micro">I consent to Bidfinance sharing my application details with the banks I choose to hear from, so they can prepare financing offers.</span>
+      </label>
+
+      <button type="submit" id="continueBtn" class="btn btn-primary btn-block reveal" style="transition-delay:0.3s;" disabled>Create account</button>
+      <div class="field-error" id="formError" style="text-align:center; margin-top: var(--space-4);" hidden></div>
+    </form>
+
+    <p class="text-caption reveal" style="transition-delay:0.35s; text-align: center; margin-top: var(--space-7);">Already have an account? <a href="login.html">Log in</a></p>
+  </div>
+</div>
+
+<script src="assets/js/vendor-supabase.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script src="assets/js/bidfinance.js"></script>
+<script>
+  Bidfinance.initProgress('signup');
+
+  const consent = document.getElementById('consent');
+  const continueBtn = document.getElementById('continueBtn');
+  const formError = document.getElementById('formError');
+  consent.addEventListener('change', () => { continueBtn.disabled = !consent.checked; });
+
+  document.getElementById('signupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!consent.checked) return;
+
+    const name = document.getElementById('fullName').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const mobile = document.getElementById('mobile').value.trim();
+
+    continueBtn.disabled = true;
+    continueBtn.textContent = 'Creating account…';
+    formError.hidden = true;
+
+    try {
+      const userId = await ensureSession();
+      const { data, error } = await window.sb
+        .from('applications')
+        .insert({ user_id: userId, name, email, mobile, status: 'draft' })
+        .select()
+        .single();
+      if (error) throw error;
+
+      Bidfinance.setState({ applicationId: data.id, name, email, mobile });
+      window.location.href = 'financing-selector.html';
+    } catch (err) {
+      console.error(err);
+      formError.textContent = "Something went wrong creating your account: " + err.message;
+      formError.hidden = false;
+      continueBtn.disabled = false;
+      continueBtn.textContent = 'Create account';
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bidfinance — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<style>
+  .admin-shell { min-height: 100vh; padding: var(--space-9) var(--space-6) var(--space-12); box-sizing: border-box; }
+  .admin-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); max-width: 1100px; margin: 0 auto var(--space-9); }
+  @media (max-width: 480px) {
+    .admin-header { flex-direction: column; align-items: flex-start; }
+  }
+  .admin-list { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-5); }
+
+  .app-card { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-6); background: var(--surface-card); }
+  .app-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
+  .app-card-name { font-family: var(--font-display); font-weight: 700; font-size: 19px; }
+  .app-card-meta { font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint); }
+
+  .status-badge { display: inline-block; padding: 4px 12px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
+  .status-badge[data-status="draft"] { background: rgba(255,255,255,0.08); color: var(--ink-muted); }
+  .status-badge[data-status="submitted"], .status-badge[data-status="reviewing"] { background: var(--gold-soft); color: var(--gold); }
+  .status-badge[data-status="approved"], .status-badge[data-status="funds_released"] { background: rgba(217,165,74,0.28); color: var(--gold); }
+  .status-badge[data-status="declined"] { background: rgba(217,119,87,0.16); color: var(--error); }
+
+  .app-summary-line { font-size: 14px; color: var(--ink-muted); margin-bottom: var(--space-4); }
+  .app-details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--gold); list-style: none; }
+  .app-details summary::-webkit-details-marker { display: none; }
+  .app-detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-4) var(--space-6); margin-top: var(--space-5); }
+  .app-detail-item { font-size: 13px; }
+  .app-detail-label { color: var(--ink-faint); margin-bottom: 2px; }
+  .app-detail-value { color: var(--ink); }
+  .doc-links { display: flex; gap: var(--space-3); margin-top: var(--space-5); }
+
+  .admin-login { max-width: 380px; margin: 15vh auto 0; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="admin-shell">
+
+  <div id="loginView" class="admin-login">
+    <div class="text-h2" style="margin: 0 0 var(--space-3);">Admin</div>
+    <p class="text-body" style="margin: 0 0 var(--space-7);">Sign in with the email address that has admin access.</p>
+    <div class="field" style="margin-bottom: var(--space-6); text-align: left;">
+      <label class="field-label" for="adminEmail">Email</label>
+      <input id="adminEmail" class="input" type="email" placeholder="you@example.com">
+    </div>
+    <button id="sendLinkBtn" class="btn btn-primary btn-block">Send magic link</button>
+    <div class="text-caption" id="loginStatus" style="margin-top: var(--space-5);"></div>
+  </div>
+
+  <div id="deniedView" hidden class="admin-login">
+    <div class="text-h2" style="margin: 0 0 var(--space-3);">Not an admin account</div>
+    <p class="text-body" style="margin: 0 0 var(--space-7);" id="deniedEmailLine"></p>
+    <button id="signOutBtn" class="btn btn-outline">Sign out</button>
+  </div>
+
+  <div id="appView" hidden>
+    <div class="admin-header">
+      <div class="text-h1">Applications</div>
+      <div style="display:flex; align-items:center; gap: var(--space-6);">
+        <span class="text-caption" id="countLine"></span>
+        <button id="signOutBtn2" class="btn-link" style="background:none; border:none; cursor:pointer;">Sign out</button>
+      </div>
+    </div>
+    <div class="admin-list" id="adminList"></div>
+  </div>
+
+</div>
+
+<script src="assets/js/vendor-supabase.js"></script>
+<script src="assets/js/bidfinance.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script>
+  const loginView = document.getElementById('loginView');
+  const deniedView = document.getElementById('deniedView');
+  const appView = document.getElementById('appView');
+  const loginStatus = document.getElementById('loginStatus');
+
+  function showOnly(view) {
+    [loginView, deniedView, appView].forEach((v) => { v.hidden = v !== view; });
+  }
+
+  document.getElementById('sendLinkBtn').addEventListener('click', async () => {
+    const email = document.getElementById('adminEmail').value.trim();
+    if (!email) return;
+    loginStatus.textContent = 'Sending…';
+    const { error } = await window.sb.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: window.location.origin + window.location.pathname },
+    });
+    loginStatus.textContent = error ? ('Could not send: ' + error.message) : `Sent — check ${email} for the link.`;
+  });
+
+  async function signOut() {
+    await window.sb.auth.signOut();
+    window.location.reload();
+  }
+  document.getElementById('signOutBtn').addEventListener('click', signOut);
+  document.getElementById('signOutBtn2').addEventListener('click', signOut);
+
+  function statusLabel(s) {
+    return { draft: 'Draft', submitted: 'Submitted', reviewing: 'Reviewing', approved: 'Approved', declined: 'Declined', funds_released: 'Funds released' }[s] || s;
+  }
+  function money(n) { return n == null ? '—' : Bidfinance.formatMoney(n); }
+  function field(label, value) {
+    return `<div class="app-detail-item"><div class="app-detail-label">${label}</div><div class="app-detail-value">${value ?? '—'}</div></div>`;
+  }
+
+  async function viewDocument(path, btn) {
+    // Open the tab synchronously, inside the click handler, so browsers
+    // (Safari especially) don't treat it as a blocked popup — then point
+    // it at the signed URL once that async fetch resolves.
+    const tab = window.open('', '_blank', 'noopener');
+    const original = btn.textContent;
+    btn.textContent = 'Loading…';
+    btn.disabled = true;
+    try {
+      const { data, error } = await window.sb.storage.from('verification').createSignedUrl(path, 300);
+      if (error) throw error;
+      if (tab) tab.location.href = data.signedUrl;
+    } catch (err) {
+      if (tab) tab.close();
+      alert('Could not load document: ' + err.message);
+    } finally {
+      btn.textContent = original;
+      btn.disabled = false;
+    }
+  }
+
+  function renderApp(app) {
+    const card = document.createElement('div');
+    card.className = 'app-card';
+    card.innerHTML = `
+      <div class="app-card-head">
+        <div>
+          <div class="app-card-name">${app.name || 'Unnamed applicant'}</div>
+          <div class="app-card-meta">${app.reference || app.id} · ${new Date(app.created_at).toLocaleString('en-ZA')}</div>
+        </div>
+        <span class="status-badge" data-status="${app.status}">${statusLabel(app.status)}</span>
+      </div>
+      <div class="app-summary-line">
+        ${app.subject ? (app.subject.charAt(0).toUpperCase() + app.subject.slice(1)) : '—'} ·
+        ${money(app.amount)}${app.term ? ' over ' + app.term + ' years' : ''} ·
+        ${app.selected_bank || 'No offer selected yet'}
+      </div>
+      <details class="app-details">
+        <summary>View full details</summary>
+        <div class="app-detail-grid">
+          ${field('Email', app.email)}
+          ${field('Mobile', app.mobile)}
+          ${field('Payout bank', app.bank)}
+          ${field('Account number', app.account_number)}
+          ${field('Account type', app.account_type)}
+          ${field('Monthly income', money(app.income))}
+          ${field('Monthly debt', money(app.debt))}
+          ${field('Employment', app.employment)}
+          ${field('Job length', app.job_length)}
+          ${field('Other credit', app.has_credit === null ? '—' : (app.has_credit ? 'Yes' : 'No'))}
+          ${field('Selected rate', app.selected_rate != null ? app.selected_rate + '%' : '—')}
+          ${field('Selected monthly', money(app.selected_monthly))}
+          ${field('Total repayable', money(app.total_repayable))}
+          ${field('Signed at', app.signed_at ? new Date(app.signed_at).toLocaleString('en-ZA') : '—')}
+        </div>
+        <div class="doc-links"></div>
+      </details>
+    `;
+
+    const docLinks = card.querySelector('.doc-links');
+    if (app.id_document_url) {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-outline';
+      btn.style.padding = '10px 20px';
+      btn.style.fontSize = '13px';
+      btn.textContent = 'View ID document';
+      btn.addEventListener('click', () => viewDocument(app.id_document_url, btn));
+      docLinks.appendChild(btn);
+    }
+    if (app.selfie_url) {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-outline';
+      btn.style.padding = '10px 20px';
+      btn.style.fontSize = '13px';
+      btn.textContent = 'View selfie';
+      btn.addEventListener('click', () => viewDocument(app.selfie_url, btn));
+      docLinks.appendChild(btn);
+    }
+
+    return card;
+  }
+
+  async function loadAdminView() {
+    const { data: apps, error } = await window.sb
+      .from('applications')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    document.getElementById('countLine').textContent = `${apps.length} application${apps.length === 1 ? '' : 's'}`;
+    const list = document.getElementById('adminList');
+    list.innerHTML = '';
+    if (apps.length === 0) {
+      list.innerHTML = '<p class="text-body">No applications yet.</p>';
+    } else {
+      apps.forEach((app) => list.appendChild(renderApp(app)));
+    }
+    showOnly(appView);
+  }
+
+  (async () => {
+    const { data: { session } } = await window.sb.auth.getSession();
+    if (!session || session.user.is_anonymous) {
+      showOnly(loginView);
+      return;
+    }
+
+    // A real admin check: try the admin-only query. RLS returns an empty,
+    // error-free result for a non-admin (not a thrown error) since the
+    // "own row" policy doesn't apply to admin.html's all-rows query — so
+    // check admin_users directly instead of relying on the query result.
+    const { data: adminRow } = await window.sb
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', session.user.id)
+      .maybeSingle();
+
+    if (!adminRow) {
+      document.getElementById('deniedEmailLine').textContent = `Signed in as ${session.user.email}, but this account doesn't have admin access.`;
+      showOnly(deniedView);
+      return;
+    }
+
+    try {
+      await loadAdminView();
+    } catch (err) {
+      console.error(err);
+      alert('Could not load applications: ' + err.message);
+    }
+  })();
+</script>
+</body>
+</html>

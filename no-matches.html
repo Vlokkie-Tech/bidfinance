@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — No banks matched this time</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+</head>
+<body>
+
+<div class="step-shell step-shell--center">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content" style="max-width: 440px;">
+    <h1 class="text-h1 reveal" style="margin: 0 0 var(--space-5);">No banks matched this time</h1>
+    <p class="text-lead reveal" style="transition-delay:0.05s; margin: 0 0 var(--space-6);">This can happen based on current lending criteria — it's not a reflection of you.</p>
+    <p class="text-body reveal" style="transition-delay:0.1s; margin: 0 0 var(--space-9);">You can try adjusting the amount or term, or check back later as bank criteria change.</p>
+
+    <a href="amount-selector.html" class="btn btn-primary btn-block reveal" style="transition-delay:0.15s; margin-bottom: var(--space-5);">Adjust my amount</a>
+
+    <a href="#" id="contactSupport" class="btn-link reveal" style="transition-delay:0.2s;">Contact support</a>
+  </div>
+</div>
+
+<script src="assets/js/bidfinance.js"></script>
+<script>
+  document.getElementById('contactSupport').addEventListener('click', (e) => e.preventDefault());
+</script>
+</body>
+</html>

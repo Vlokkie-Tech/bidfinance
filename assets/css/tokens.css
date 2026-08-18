@@ -1,0 +1,92 @@
+/* Bidfinance — design tokens
+   Single source of truth for color, type, spacing, radius and shadow.
+   Every screen links this file; nothing below should be redefined inline. */
+
+:root {
+  /* ---- background gradient (kept from the original concept, now named) ---- */
+  --bg-gradient-start: #060d1c;
+  --bg-gradient-mid: #0b1b33;
+  --bg-gradient-end: #17325c;
+  --bg-gradient: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-mid) 55%, var(--bg-gradient-end) 100%);
+
+  /* alternating section surfaces, darkest to lightest */
+  --surface-0: #0B1B33;
+  --surface-1: #0A1830;
+  --surface-2: #0F2141;
+  --surface-3: #102847;
+  --surface-card: rgba(255, 255, 255, 0.05);
+  --surface-card-hover: rgba(255, 255, 255, 0.09);
+
+  /* ink */
+  --ink: #F3F6FB;
+  --ink-muted: #9FADC7;
+  --ink-faint: #5C6E8A;
+
+  /* gold accent — the one accent color in the product */
+  --gold: #D9A54A;
+  --gold-hover: #C89238;
+  --gold-soft: rgba(217, 165, 74, 0.14);
+  --gold-soft-strong: rgba(217, 165, 74, 0.28);
+  --gold-glow: rgba(217, 165, 74, 0.35);
+
+  --error: #D97757;
+
+  /* borders */
+  --border: rgba(255, 255, 255, 0.14);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-input: rgba(255, 255, 255, 0.18);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  /* ---- type ---- */
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* fluid type scale — every screen headline pulls from one of these, no ad-hoc sizes */
+  --text-display: clamp(2.75rem, 2rem + 3.75vw, 5.25rem);   /* 44px -> 84px : homepage hero only */
+  --text-h1: clamp(1.75rem, 1.55rem + 1vw, 2.5rem);         /* 28px -> 40px : every step-screen headline + section H2 */
+  --text-h2: clamp(1.5rem, 1.35rem + 0.75vw, 2rem);         /* 24px -> 32px : sub-section headings */
+  --text-h3: clamp(1.1875rem, 1.125rem + 0.3vw, 1.3125rem);/* 19px -> 21px : card/list titles */
+  --text-lead: clamp(1rem, 0.95rem + 0.25vw, 1.0625rem);    /* 16px -> 17px : intro paragraphs */
+  --text-stat: clamp(2.5rem, 2.1rem + 1.75vw, 4rem);        /* 40px -> 64px : one big numeric moment (estimate rate, amount selector) */
+  --text-body: 1rem;        /* 16px : default body */
+  --text-caption: 0.875rem; /* 14px : helper text, meta */
+  --text-micro: 0.8125rem;  /* 13px : fine print only */
+
+  /* ---- spacing (4px base) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+  --space-11: 80px;
+  --space-12: 100px;
+
+  /* ---- radius ---- */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* ---- shadow ---- */
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.3);
+  --shadow-card-lift: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --shadow-panel: 0 30px 70px rgba(0, 0, 0, 0.4), 0 0 60px rgba(217, 165, 74, 0.08);
+  --shadow-cta: 0 12px 30px rgba(217, 165, 74, 0.25);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* large section padding compresses on small screens so mobile sections
+   don't inherit desktop-scale whitespace */
+@media (max-width: 640px) {
+  :root {
+    --space-11: 56px;
+    --space-12: 64px;
+  }
+}

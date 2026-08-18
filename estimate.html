@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — Your estimated rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<style>
+  .rate-stat { margin: var(--space-5) 0; }
+  .estimate-cta { margin-top: var(--space-9); }
+  .estimate-footnote { margin-top: var(--space-5); }
+</style>
+</head>
+<body>
+
+<div class="progress-rail"><div class="progress-fill"></div></div>
+
+<div class="step-shell step-shell--center">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content" style="max-width: 480px;">
+    <div class="text-display reveal" style="margin: 0 0 var(--space-7);">This could be your offers!</div>
+
+    <div class="step-kicker reveal" id="contextLine"></div>
+
+    <h1 class="text-h1 reveal" style="transition-delay:0.05s; margin: 0 0 var(--space-7);">Your estimated rate</h1>
+
+    <div class="text-stat rate-stat reveal" style="transition-delay:0.1s;" id="rateRange">—</div>
+
+    <div class="text-lead reveal" style="transition-delay:0.15s;" id="monthlyRange">Est. — / month</div>
+
+    <p class="text-micro reveal" style="transition-delay:0.2s; max-width:420px; margin: var(--space-5) 0 0;">Based on rates offered to similar applicants in South Africa over the past 3 months.</p>
+    <p class="text-micro reveal" style="transition-delay:0.24s; max-width:420px; margin: var(--space-3) 0 0;">Your final rate will depend on the financial details you provide next, and which banks choose to bid.</p>
+
+    <a href="signup.html" class="btn btn-primary estimate-cta reveal" style="transition-delay:0.3s;">Get my real offers</a>
+
+    <div class="text-caption estimate-footnote reveal" style="transition-delay:0.34s;">Takes 2 minutes — sign up to see banks compete for you.</div>
+  </div>
+</div>
+
+<script src="assets/js/bidfinance.js"></script>
+<script>
+  Bidfinance.initProgress('estimate');
+
+  const state = Bidfinance.getState();
+  const subjectLabel = state.subject.charAt(0).toUpperCase() + state.subject.slice(1);
+  const months = state.term * 12;
+
+  const RATE_LOW = 11.2;
+  const RATE_HIGH = 13.8;
+  const monthlyLow = Bidfinance.monthlyPayment(state.amount, RATE_LOW, months);
+  const monthlyHigh = Bidfinance.monthlyPayment(state.amount, RATE_HIGH, months);
+
+  document.getElementById('contextLine').textContent =
+    `${subjectLabel} · ${Bidfinance.formatMoney(state.amount)} over ${state.term} years`;
+
+  // Count the rate range and monthly range up from zero on load — the one
+  // screen in the flow whose entire job is a single number landing, so the
+  // number itself carries the motion instead of a generic fade.
+  function animateCount(el, render, from, to, duration) {
+    const start = performance.now();
+    function tick(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = render(from + (to - from) * eased);
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.getElementById('rateRange').textContent = `${RATE_LOW}% – ${RATE_HIGH}%`;
+    document.getElementById('monthlyRange').textContent =
+      `Est. ${Bidfinance.formatMoney(monthlyLow)} – ${Bidfinance.formatMoney(monthlyHigh)} / month`;
+  } else {
+    animateCount(
+      document.getElementById('rateRange'),
+      (v) => `${v.toFixed(1)}% – ${RATE_HIGH}%`,
+      RATE_HIGH, RATE_LOW, 900
+    );
+    animateCount(
+      document.getElementById('monthlyRange'),
+      (v) => `Est. ${Bidfinance.formatMoney(v)} – ${Bidfinance.formatMoney(monthlyHigh)} / month`,
+      monthlyHigh * 0.4, monthlyLow, 900
+    );
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — Confirm your details</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<style>
+  .toggle-row { display: flex; gap: 12px; }
+  .credit-detail { margin-top: var(--space-4); }
+</style>
+</head>
+<body>
+
+<div class="progress-rail"><div class="progress-fill"></div></div>
+
+<div class="step-shell">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content container-form">
+    <div class="step-kicker reveal" style="text-align:center;">Final step</div>
+    <div class="reveal" style="text-align:center; margin-bottom: 16px;"><a href="financing-selector.html" class="btn-link">Edit financing details</a></div>
+
+    <h1 class="text-h1 reveal" style="transition-delay:0.05s; margin: 0 0 12px; text-align: center;">Confirm your details</h1>
+    <p class="text-lead reveal" style="transition-delay:0.1s; margin: 0 0 12px; text-align: center;">This helps banks calculate offers you'll actually qualify for.</p>
+    <p class="text-micro reveal" style="transition-delay:0.15s; margin: 0 0 var(--space-8); text-align: center;">Your progress is saved — you can close this and pick up where you left off.</p>
+
+    <form id="detailsForm" style="width: 100%;">
+      <div class="field" style="margin-bottom: var(--space-9);">
+        <div class="reveal" style="transition-delay:0.2s;">
+          <label class="field-label" for="income">Monthly income</label>
+          <input id="income" class="input" type="number" placeholder="R 0">
+          <div class="field-error" id="incomeError" hidden></div>
+        </div>
+
+        <div class="reveal" style="transition-delay:0.24s;">
+          <label class="field-label" for="employment">Employment status</label>
+          <select id="employment" class="select">
+            <option>Employed</option>
+            <option>Self-employed</option>
+            <option>Contract / freelance</option>
+            <option>Not currently employed</option>
+          </select>
+        </div>
+
+        <div class="reveal" style="transition-delay:0.28s;">
+          <label class="field-label" for="jobLength">How long have you been in this job?</label>
+          <select id="jobLength" class="select">
+            <option>Less than 1 year</option>
+            <option>1–3 years</option>
+            <option>3+ years</option>
+          </select>
+        </div>
+
+        <div class="reveal" style="transition-delay:0.32s;">
+          <label class="field-label" for="debt">Existing monthly debt repayments</label>
+          <input id="debt" class="input" type="number" placeholder="R 0">
+          <div class="field-error" id="debtError" hidden></div>
+        </div>
+
+        <div class="reveal" style="transition-delay:0.36s;">
+          <label class="field-label">Do you have any other active loans or credit accounts?</label>
+          <div class="toggle-row">
+            <button type="button" class="toggle-pill" id="creditYes">Yes</button>
+            <button type="button" class="toggle-pill" id="creditNo">No</button>
+          </div>
+          <div class="credit-detail" id="creditDetailWrap" hidden>
+            <input class="input" type="text" placeholder="Briefly describe (e.g. car loan, credit card)" id="creditDetail">
+          </div>
+        </div>
+
+        <div class="reveal" style="transition-delay:0.4s;">
+          <label class="field-label">Proof of address</label>
+          <button type="button" class="upload-field" id="uploadBtn">Upload bank statement or utility bill</button>
+          <input type="file" id="uploadInput" hidden accept="image/*,.pdf">
+          <div class="field-help">Must be less than 3 months old</div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block reveal" style="transition-delay:0.44s;">Submit for offers</button>
+      <p class="text-micro reveal" style="transition-delay:0.48s; text-align: center; margin: var(--space-5) 0 0;">Your information is encrypted and shared only with banks you choose to hear from.</p>
+    </form>
+  </div>
+</div>
+
+<script src="assets/js/vendor-supabase.js"></script>
+<script src="assets/js/bidfinance.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script>
+  Bidfinance.initProgress('confirm-details');
+
+  const creditYes = document.getElementById('creditYes');
+  const creditNo = document.getElementById('creditNo');
+  const creditDetailWrap = document.getElementById('creditDetailWrap');
+  let hasCredit = null;
+
+  function renderCredit() {
+    creditYes.dataset.state = hasCredit === true ? 'selected' : '';
+    creditNo.dataset.state = hasCredit === false ? 'selected' : '';
+    creditDetailWrap.hidden = hasCredit !== true;
+  }
+  creditYes.addEventListener('click', () => { hasCredit = true; renderCredit(); });
+  creditNo.addEventListener('click', () => { hasCredit = false; renderCredit(); });
+
+  const uploadBtn = document.getElementById('uploadBtn');
+  const uploadInput = document.getElementById('uploadInput');
+  uploadBtn.addEventListener('click', () => uploadInput.click());
+  uploadInput.addEventListener('change', () => {
+    if (uploadInput.files[0]) uploadBtn.textContent = uploadInput.files[0].name;
+  });
+
+  const income = document.getElementById('income');
+  const debt = document.getElementById('debt');
+  const incomeError = document.getElementById('incomeError');
+  const debtError = document.getElementById('debtError');
+
+  function setError(el, errorEl, message) {
+    if (message) { el.classList.add('has-error'); errorEl.textContent = message; errorEl.hidden = false; }
+    else { el.classList.remove('has-error'); errorEl.hidden = true; }
+  }
+
+  const submitBtn = document.querySelector('#detailsForm button[type="submit"]');
+
+  document.getElementById('detailsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const incomeMsg = (!income.value || Number(income.value) <= 0) ? 'Enter your monthly income' : null;
+    const debtMsg = debt.value === '' ? 'Enter your existing monthly debt (or 0 if none)' : null;
+    setError(income, incomeError, incomeMsg);
+    setError(debt, debtError, debtMsg);
+    if (incomeMsg || debtMsg) return;
+
+    const employment = document.getElementById('employment').value;
+    const jobLength = document.getElementById('jobLength').value;
+    submitBtn.disabled = true;
+    try {
+      await updateApplication({
+        income: Number(income.value),
+        debt: Number(debt.value),
+        employment,
+        job_length: jobLength,
+        has_credit: hasCredit,
+      });
+      Bidfinance.setState({
+        income: Number(income.value),
+        debt: Number(debt.value),
+        employment,
+        jobLength,
+        hasCredit,
+      });
+      window.location.href = 'banks-bidding.html';
+    } catch (err) {
+      console.error(err);
+      setError(debt, debtError, 'Could not save: ' + err.message);
+      submitBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

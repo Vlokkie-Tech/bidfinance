@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — You're all set</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<style>
+  .ref-code { font-family: var(--font-mono); font-size: 14px; color: var(--ink-muted); margin-bottom: var(--space-9); }
+  .next-steps { text-align: left; width: 100%; margin-bottom: var(--space-9); }
+  .next-steps-title { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: var(--space-5); }
+  .next-step-row { display: flex; gap: 12px; margin-bottom: var(--space-4); }
+  .next-step-row:last-child { margin-bottom: 0; }
+  .next-step-num { font-size: 15px; color: var(--ink-muted); }
+  .next-step-text { font-size: 15px; color: var(--ink-muted); line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div class="progress-rail"><div class="progress-fill"></div></div>
+
+<div class="step-shell step-shell--center">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content" style="max-width: 460px;">
+    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" class="reveal" style="margin-bottom: var(--space-6);">
+      <circle cx="22" cy="22" r="20" stroke="var(--gold)" stroke-width="1.5"/>
+      <path d="M14 22.5L19 27.5L30 16.5" stroke="var(--gold)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+
+    <h1 class="text-h1 reveal" style="transition-delay:0.05s; margin: 0 0 12px;">You're all set</h1>
+    <p class="text-lead reveal" style="transition-delay:0.1s; margin: 0 0 var(--space-5);" id="submittedLine"></p>
+    <div class="ref-code reveal" style="transition-delay:0.15s;" id="refCode"></div>
+
+    <div class="summary-card reveal" style="transition-delay:0.2s; width: 100%; margin-bottom: var(--space-9); text-align: left;" id="summaryCard"></div>
+
+    <div class="next-steps reveal" style="transition-delay:0.25s;">
+      <div class="next-steps-title">What happens next</div>
+      <div id="nextSteps"></div>
+    </div>
+
+    <button id="trackBtn" class="btn btn-primary btn-block reveal" style="transition-delay:0.3s;">Track my application</button>
+  </div>
+</div>
+
+<script src="assets/js/bidfinance.js"></script>
+<script>
+  Bidfinance.initProgress('application-confirmed');
+
+  const state = Bidfinance.getState();
+  const bank = state.selectedBank || 'Standard Bank';
+  const rate = state.selectedRate ?? 11.2;
+  const monthly = state.selectedMonthly ?? Bidfinance.monthlyPayment(state.amount, rate, state.term * 12);
+
+  document.getElementById('submittedLine').textContent = `Your application with ${bank} has been submitted.`;
+
+  const ref = state.reference || ('BF-' + new Date().getFullYear() + '-' + String(Math.floor(10000 + Math.random() * 90000)));
+  Bidfinance.setState({ reference: ref });
+  document.getElementById('refCode').textContent = `Reference: ${ref}`;
+
+  document.getElementById('summaryCard').innerHTML = `
+    <div class="summary-row"><span class="summary-row-label">Bank</span><span class="summary-row-value">${bank}</span></div>
+    <div class="summary-row"><span class="summary-row-label">Interest rate</span><span class="summary-row-value">${rate}%</span></div>
+    <div class="summary-row"><span class="summary-row-label">Loan amount</span><span class="summary-row-value">${Bidfinance.formatMoney(state.amount)}</span></div>
+    <div class="summary-row"><span class="summary-row-label">Term</span><span class="summary-row-value">${state.term} years</span></div>
+    <div class="summary-row"><span class="summary-row-label">Est. monthly payment</span><span class="summary-row-value">${Bidfinance.formatMoney(monthly)}</span></div>
+  `;
+
+  const steps = [
+    `${bank} reviews your signed application`,
+    "You'll get an update within 2 business days",
+    'Funds are released once approved',
+  ];
+  document.getElementById('nextSteps').innerHTML = steps.map((s, i) => `
+    <div class="next-step-row"><span class="next-step-num">${i + 1}.</span><span class="next-step-text">${s}</span></div>
+  `).join('');
+
+  document.getElementById('trackBtn').addEventListener('click', () => {
+    window.location.href = 'track-application.html';
+  });
+</script>
+</body>
+</html>

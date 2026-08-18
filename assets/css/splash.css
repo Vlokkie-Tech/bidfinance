@@ -1,0 +1,277 @@
+/* Bidfinance — intro splash animation, shown once at the very start of a
+   session before the homepage. Runs on a single 6.2s timeline: background
+   video fades in with the badge through 14.5%, particles converge inward
+   through 24%, beams flare 0–37%, badge pops in through 26%, wordmark fades
+   up 39–55%, tagline fades up 61–77%, then a slow float/breathe drift
+   continues on the badge group until the JS controller fades the overlay
+   out — timed to finish exactly as the video loop completes. */
+
+#splashOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #060d1f;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.7s ease;
+}
+#splashOverlay.splash-fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+#splashOverlay[hidden] { display: none; }
+
+/* Skip entirely on a repeat visit within the same session — set before
+   the overlay is even parsed, so there's no flash. */
+html.skip-splash #splashOverlay { display: none !important; }
+html.splash-active, html.splash-active body { overflow: hidden; }
+
+.splash-bg-layer {
+  position: absolute;
+  inset: 0;
+  animation: splashBgIn 6.2s cubic-bezier(0.16,1,0.3,1) both;
+}
+.splash-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(1) contrast(1);
+}
+.splash-bg-video {
+  opacity: 0.95;
+}
+.splash-bg-tint {
+  position: absolute; inset: 0;
+  background: rgba(6,13,31,0.25);
+}
+.splash-vignette-core {
+  position: absolute; inset: 0;
+  background: radial-gradient(38% 34% at 50% 44%, rgba(4,9,22,0.45) 0%, rgba(6,13,31,0.2) 40%, rgba(6,13,31,0) 68%);
+}
+.splash-vignette-1 {
+  position: absolute; inset: 0;
+  background: radial-gradient(60% 50% at 50% 42%, rgba(60,88,150,0.35) 0%, rgba(20,34,66,0.15) 40%, rgba(6,13,31,0) 70%);
+}
+.splash-glow-pulse {
+  position: absolute; inset: 0;
+  background: radial-gradient(38% 32% at 50% 44%, rgba(232,178,86,0.16) 0%, rgba(232,178,86,0) 70%);
+  mix-blend-mode: lighten;
+  animation: splashGlowPulse 6s ease-in-out infinite;
+}
+.splash-vignette-2 {
+  position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 50% 50%, transparent 40%, rgba(2,6,17,0.25) 100%);
+}
+
+.splash-particles {
+  position: absolute;
+  inset: 0;
+}
+.splash-particle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: #fff4d6;
+  box-shadow: 0 0 14px rgba(253,238,184,0.95);
+  opacity: 0;
+  animation-duration: 6.2s;
+  animation-timing-function: cubic-bezier(0.65,0,0.35,1);
+  animation-fill-mode: both;
+}
+.splash-particle:nth-child(1) { animation-name: splashParticle0; }
+.splash-particle:nth-child(2) { animation-name: splashParticle1; }
+.splash-particle:nth-child(3) { animation-name: splashParticle2; }
+.splash-particle:nth-child(4) { animation-name: splashParticle3; }
+.splash-particle:nth-child(5) { animation-name: splashParticle4; }
+.splash-particle:nth-child(6) { animation-name: splashParticle5; }
+.splash-particle:nth-child(7) { animation-name: splashParticle6; }
+.splash-particle:nth-child(8) { animation-name: splashParticle7; }
+
+.splash-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(14px, 3vw, 28px);
+  animation: splashLogoIn 6.2s cubic-bezier(0.16,1,0.3,1) both;
+}
+
+.splash-float-scale {
+  animation: splashFloatScale 6.2s ease-in-out both;
+}
+
+.splash-badge-anchor {
+  position: relative;
+}
+
+.splash-glow-outer {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: clamp(320px, 54vw, 630px);
+  height: clamp(320px, 54vw, 630px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(232,178,86,0.82) 0%, rgba(232,178,86,0.42) 35%, rgba(122,138,94,0.14) 55%, rgba(6,13,31,0) 74%);
+  filter: blur(8px);
+  z-index: -1;
+}
+.splash-glow {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: clamp(224px, 38vw, 392px);
+  height: clamp(224px, 38vw, 392px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(232,178,86,0.78) 0%, rgba(122,138,94,0.2) 45%, rgba(6,13,31,0) 72%);
+  filter: blur(6px);
+  z-index: -1;
+}
+
+.splash-beams {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 0; height: 0;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+}
+.splash-beam {
+  position: absolute;
+  top: 0; left: 0;
+  height: 22px;
+  transform-origin: 0% 50%;
+  background: linear-gradient(90deg, rgba(255,247,214,1) 0%, rgba(253,200,110,0.9) 28%, rgba(232,178,86,0.5) 60%, rgba(6,13,31,0) 100%);
+  clip-path: polygon(0% 22%, 0% 78%, 100% 49%, 100% 51%);
+  filter: blur(3px);
+  mix-blend-mode: screen;
+  animation: splashBeam 6.2s cubic-bezier(0.33,1,0.68,1) both;
+}
+.splash-beam[data-angle="0"]   { width: 253px; transform: rotate(0deg); }
+.splash-beam[data-angle="45"]  { width: 176px; transform: rotate(45deg); }
+.splash-beam[data-angle="90"]  { width: 286px; transform: rotate(90deg); }
+.splash-beam[data-angle="135"] { width: 198px; transform: rotate(135deg); }
+.splash-beam[data-angle="180"] { width: 242px; transform: rotate(180deg); }
+.splash-beam[data-angle="225"] { width: 172px; transform: rotate(225deg); }
+.splash-beam[data-angle="270"] { width: 275px; transform: rotate(270deg); }
+.splash-beam[data-angle="315"] { width: 209px; transform: rotate(315deg); }
+
+.splash-badge {
+  width: clamp(190px, 40vw, 300px);
+  height: auto;
+  display: block;
+  filter: saturate(1.4) brightness(1.16) drop-shadow(0 0 22px rgba(2,6,17,0.85)) drop-shadow(0 0 32px rgba(255,221,153,0.55)) drop-shadow(0 0 82px rgba(232,178,86,0.8)) drop-shadow(0 14px 34px rgba(0,0,0,0.5));
+}
+
+.splash-float-text {
+  animation: splashFloatText 6.2s ease-in-out both;
+}
+
+.splash-wordmark {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-size: clamp(32px, 7vw, 52px);
+  color: #fdf0d0;
+  white-space: nowrap;
+  opacity: 0;
+  text-shadow: 0 0 10px rgba(255,247,224,0.85), 0 0 24px rgba(243,203,126,0.8), 0 0 60px rgba(232,178,86,0.55);
+  animation: splashWordmark 6.2s cubic-bezier(0.16,1,0.3,1) both;
+}
+
+.splash-tagline {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  font-size: clamp(14px, 2.6vw, 18px);
+  color: #fff8e6;
+  opacity: 0;
+  text-shadow: 0 0 8px rgba(255,250,232,0.75), 0 0 18px rgba(251,238,203,0.65), 0 0 40px rgba(232,178,86,0.4);
+  animation: splashTagline 6.2s cubic-bezier(0.16,1,0.3,1) both;
+}
+
+@keyframes splashBgIn {
+  0%    { opacity: 0; }
+  14.5% { opacity: 1; }
+  100%  { opacity: 1; }
+}
+
+@keyframes splashGlowPulse {
+  0%, 100% { opacity: 0.45; }
+  50%      { opacity: 1; }
+}
+
+@keyframes splashLogoIn {
+  0%    { opacity: 0; transform: scale(0.55); }
+  14.5% { opacity: 1; }
+  20%   { transform: scale(1.06); }
+  25.8% { transform: scale(1); }
+  100%  { opacity: 1; transform: scale(1); }
+}
+
+@keyframes splashFloatScale {
+  0%      { transform: translate(5px, 0) scale(1); }
+  16.667% { transform: translate(4.9px, 2.3px) scale(1.006); }
+  33.333% { transform: translate(4.5px, 4.4px) scale(1.012); }
+  50%     { transform: translate(3.9px, 6.2px) scale(1.016); }
+  66.667% { transform: translate(3px, 7.4px) scale(1.018); }
+  83.333% { transform: translate(2px, 8px) scale(1.017); }
+  100%    { transform: translate(0.9px, 7.9px) scale(1.015); }
+}
+
+@keyframes splashFloatText {
+  0%      { transform: translate(5px, 0); }
+  16.667% { transform: translate(4.9px, 2.3px); }
+  33.333% { transform: translate(4.5px, 4.4px); }
+  50%     { transform: translate(3.9px, 6.2px); }
+  66.667% { transform: translate(3px, 7.4px); }
+  83.333% { transform: translate(2px, 8px); }
+  100%    { transform: translate(0.9px, 7.9px); }
+}
+
+@keyframes splashBeam {
+  0%    { opacity: 0; }
+  11.3% { opacity: 0.9; }
+  21%   { opacity: 0.9; }
+  37.1% { opacity: 0; }
+  100%  { opacity: 0; }
+}
+
+@keyframes splashWordmark {
+  0%    { opacity: 0; transform: translateY(16px); }
+  38.7% { opacity: 0; transform: translateY(16px); }
+  54.8% { opacity: 1; transform: translateY(0); }
+  100%  { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splashTagline {
+  0%    { opacity: 0; transform: translateY(14px); }
+  61.3% { opacity: 0; transform: translateY(14px); }
+  77.4% { opacity: 1; transform: translateY(0); }
+  100%  { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splashParticle0 { 0% { left: 92%;   top: 46%;   opacity: 0.85; } 24% { left: 50%; top: 46%; opacity: 0; } 100% { left: 50%; top: 46%; opacity: 0; } }
+@keyframes splashParticle1 { 0% { left: 79.7%; top: 71.25%; opacity: 0.85; } 24% { left: 50%; top: 46%; opacity: 0; } 100% { left: 50%; top: 46%; opacity: 0; } }
+@keyframes splashParticle2 { 0% { left: 50%;   top: 81.7%; opacity: 0.85; } 24% { left: 50%; top: 46%; opacity: 0; } 100% { left: 50%; top: 46%; opacity: 0; } }
+@keyframes splashParticle3 { 0% { left: 20.3%; top: 71.25%; opacity: 0.85; } 24% { left: 50%; top: 46%; opacity: 0; } 100% { left: 50%; top: 46%; opacity: 0; } }
+@keyframes splashParticle4 { 0% { left: 8%;    top: 46%;   opacity: 0.85; } 24% { left: 50%; top: 46%; opacity: 0; } 100% { left: 50%; top: 46%; opacity: 0; } }
+@keyframes splashParticle5 { 0% { left: 20.3%; top: 20.75%; opacity: 0.85; } 24% { left: 50%; top: 46%; opacity: 0; } 100% { left: 50%; top: 46%; opacity: 0; } }
+@keyframes splashParticle6 { 0% { left: 50%;   top: 10.3%; opacity: 0.85; } 24% { left: 50%; top: 46%; opacity: 0; } 100% { left: 50%; top: 46%; opacity: 0; } }
+@keyframes splashParticle7 { 0% { left: 79.7%; top: 20.75%; opacity: 0.85; } 24% { left: 50%; top: 46%; opacity: 0; } 100% { left: 50%; top: 46%; opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-bg-layer, .splash-glow-pulse, .splash-stage, .splash-float-scale,
+  .splash-float-text, .splash-beam, .splash-wordmark, .splash-tagline {
+    animation: none !important;
+  }
+  .splash-bg-layer { opacity: 1; }
+  .splash-particles { display: none; }
+  .splash-stage { opacity: 1; transform: none; }
+  .splash-beam { opacity: 0; }
+  .splash-wordmark, .splash-tagline { opacity: 1; transform: none; }
+}

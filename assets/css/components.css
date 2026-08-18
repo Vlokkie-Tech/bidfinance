@@ -1,0 +1,232 @@
+/* Bidfinance — shared components
+   One implementation per pattern, used by every screen. If a screen needs
+   something that isn't here, it belongs here, not inline on the screen. */
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg-gradient);
+  background-attachment: fixed;
+  font-family: var(--font-body);
+  color: var(--ink);
+}
+
+::selection { background: rgba(217, 165, 74, 0.3); }
+*:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+a { color: var(--gold); text-decoration: none; }
+a:hover { color: var(--gold-hover); }
+
+.container { max-width: 1200px; margin: 0 auto; padding-left: var(--space-6); padding-right: var(--space-6); }
+.container-narrow { max-width: 640px; margin: 0 auto; padding-left: var(--space-6); padding-right: var(--space-6); }
+.container-form { max-width: 440px; width: 100%; margin: 0 auto; }
+.container-prose { max-width: 760px; margin: 0 auto; padding-left: var(--space-6); padding-right: var(--space-6); }
+
+/* ---- long-form policy/legal pages: eyebrow + H1 + stacked sections ---- */
+.prose-section { display: flex; flex-direction: column; gap: var(--space-10); }
+.prose-body { font-size: var(--text-body); line-height: 1.7; color: var(--ink-muted); margin: 0; }
+.prose-body + .prose-body { margin-top: var(--space-3); }
+
+.placeholder-note {
+  border: 1px dashed var(--gold-soft-strong); border-radius: var(--radius-sm);
+  padding: var(--space-4) var(--space-5); background: var(--gold-soft);
+  font-size: var(--text-caption); color: var(--gold); line-height: 1.6;
+}
+
+/* ---- type utility classes — pull headings from these, never a raw font-size ---- */
+.text-display { font-family: var(--font-display); font-weight: 700; font-size: var(--text-display); line-height: 1.05; letter-spacing: -0.02em; }
+.text-h1 { font-family: var(--font-display); font-weight: 700; font-size: var(--text-h1); line-height: 1.15; letter-spacing: -0.01em; }
+.text-h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--text-h2); line-height: 1.15; letter-spacing: -0.02em; }
+.text-h3 { font-family: var(--font-display); font-weight: 700; font-size: var(--text-h3); }
+.text-lead { font-size: var(--text-lead); line-height: 1.55; color: var(--ink-muted); }
+.text-body { font-size: var(--text-body); line-height: 1.5; color: var(--ink-muted); }
+.text-caption { font-size: var(--text-caption); line-height: 1.5; color: var(--ink-muted); }
+.text-micro { font-size: var(--text-micro); line-height: 1.6; color: var(--ink-muted); }
+.text-eyebrow { font-size: var(--text-caption); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+.text-stat { font-family: var(--font-display); font-weight: 700; font-size: var(--text-stat); letter-spacing: 0.005em; color: var(--ink); }
+
+/* small caption that sits above a step-screen's H1 — flow context ("House
+   over 20 years"), step framing ("Last step"), or step count ("Step 1 of 3")
+   — one style for all three, matching the homepage eyebrow treatment. */
+.step-kicker { font-size: var(--text-caption); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: var(--space-5); }
+
+/* ---- top progress bar — width set via --progress custom property, never per-screen inline math ---- */
+.progress-rail { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: rgba(255, 255, 255, 0.08); z-index: 50; }
+.progress-fill { height: 100%; width: var(--progress, 0%); background: var(--gold); transition: width 0.4s ease; }
+
+/* ---- nav ---- */
+.nav {
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: 1200px; margin: 0 auto; padding: var(--space-7) var(--space-6);
+}
+.nav-logo { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; color: var(--ink); }
+.nav-logo:hover { color: var(--ink); }
+
+/* ---- buttons — one pattern per role, used everywhere ---- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  border-radius: var(--radius-pill); border: none; cursor: pointer;
+  font-family: var(--font-body); font-weight: 700; font-size: 17px; letter-spacing: 0.01em;
+  padding: 17px 48px; min-height: 44px; box-sizing: border-box;
+  transition: background 0.2s ease, filter 0.2s ease, opacity 0.3s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.btn-primary { background: var(--gold); color: var(--surface-0); box-shadow: var(--shadow-cta); }
+.btn-primary:hover:not(:disabled) { background: var(--gold-hover); transform: translateY(-1px); }
+.btn-primary:disabled { background: rgba(217, 165, 74, 0.35); opacity: 0.6; cursor: not-allowed; transform: none; }
+.btn-block { display: flex; width: 100%; }
+
+.btn-outline {
+  background: transparent; color: var(--ink); font-weight: 600; font-size: 15px;
+  border: 1px solid var(--border-strong); padding: 14px 28px;
+}
+.btn-outline:hover:not(:disabled) { background: var(--gold-soft); border-color: var(--gold); }
+
+.btn-link {
+  background: none; border: none; padding: 8px 0; cursor: pointer;
+  font-family: var(--font-body); font-size: var(--text-caption); color: var(--ink-muted);
+  text-decoration: underline; display: inline-block;
+}
+.btn-link:hover { color: var(--gold); }
+
+/* ---- inputs — one style for every text-entry field ---- */
+.field { display: flex; flex-direction: column; gap: var(--space-7); }
+.field-label { display: block; font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
+.field-help { font-size: var(--text-micro); color: var(--ink-muted); line-height: 1.5; margin-top: 8px; }
+.field-error { font-size: var(--text-micro); color: var(--error); margin-top: 8px; }
+
+.input, .select {
+  width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--border-input);
+  padding: 10px 0; font-size: 17px; font-family: var(--font-body); color: var(--ink);
+  box-sizing: border-box; transition: border-color 0.2s ease;
+}
+.input::placeholder { color: rgba(243, 246, 251, 0.35); }
+.input:focus, .select:focus { outline: none; border-bottom-color: var(--gold); box-shadow: 0 4px 14px -6px var(--gold-glow); }
+.input[readonly] { color: var(--ink-muted); cursor: not-allowed; }
+.input.has-error, .select.has-error { border-bottom-color: var(--error); }
+
+.select {
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9' fill='none'%3E%3Cpath d='M1 1L7 7L13 1' stroke='%239FADC7' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 4px center; padding-right: 22px;
+}
+.select option { background: var(--surface-0); color: var(--ink); }
+
+.upload-field {
+  width: 100%; text-align: left; background: var(--surface-card); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px 16px; font-size: 15px; font-weight: 600;
+  color: var(--ink); cursor: pointer; font-family: var(--font-body);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.upload-field:hover { border-color: var(--gold); background: var(--gold-soft); }
+
+.checkbox-row { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.checkbox-box {
+  appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 1px 0 0;
+  border-radius: 4px; border: 1.5px solid var(--border-strong); background: transparent; flex-shrink: 0;
+  cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease;
+  background-position: center; background-repeat: no-repeat;
+}
+.checkbox-box:checked {
+  background-color: var(--gold); border-color: var(--gold);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10' fill='none'%3E%3Cpath d='M1 5L4.2 8.2L11 1' stroke='%230B1B33' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---- binary-select: the ONE pattern for "pick one of two", in two sizes.
+   Both share the same selected-state language (gold ring + glow) so they
+   read as the same interaction even though one is a big image card and the
+   other is a compact pill. ---- */
+.select-card {
+  cursor: pointer; border-radius: var(--radius-lg); position: relative; overflow: hidden;
+  border: 1px solid var(--border); box-shadow: var(--shadow-card);
+  transition: transform 0.45s var(--ease-out), filter 0.45s ease, box-shadow 0.45s ease, border-color 0.45s ease;
+}
+.select-card[data-state="selected"] {
+  transform: scale(1.04); filter: saturate(1.1) brightness(1.08); border-color: var(--gold-soft-strong);
+  box-shadow: 0 0 0 1px var(--gold-glow), 0 0 60px 10px rgba(217, 165, 74, 0.3), var(--shadow-card-lift);
+}
+.select-card[data-state="unselected"] { transform: scale(0.94); filter: saturate(0.35) brightness(0.55); }
+
+.toggle-pill {
+  flex: 1; padding: 14px 0; min-height: 44px; border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong); background: transparent; color: var(--ink);
+  font-weight: 600; font-size: 15px; cursor: pointer; font-family: var(--font-body);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.toggle-pill[data-state="selected"] { border-color: var(--gold); background: var(--gold-soft); box-shadow: 0 0 0 1px var(--gold-glow); }
+
+/* ---- summary card: the ONE comparison/review table used for offer review,
+   confirmation receipts, and (as .summary-card--compact) the offer list. ---- */
+.summary-card { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 28px; }
+.summary-row {
+  display: flex; justify-content: space-between; gap: var(--space-4);
+  padding: 12px 0; border-top: 1px solid var(--border-subtle);
+}
+.summary-row:first-child { border-top: none; }
+.summary-row--total { border-top: 1px solid var(--border-subtle); margin-top: 12px; padding-top: 24px; }
+.summary-row-label { font-size: 15px; color: var(--ink-muted); }
+.summary-row-value { font-size: 15px; font-weight: 600; color: var(--ink); }
+
+.offer-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-6);
+  padding: 28px 8px; border-top: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+}
+.offer-row:first-child { border-top: none; }
+.offer-row[data-best="true"] { background: var(--surface-card); border-top-color: transparent; }
+.offer-bank { font-size: 17px; font-weight: 700; color: var(--ink); }
+.offer-tag { font-size: 13px; font-weight: 600; color: var(--gold); }
+.offer-rate { font-family: var(--font-display); font-weight: 700; font-size: 32px; color: var(--ink); margin: 6px 0; }
+
+/* ---- teaser cards (pre-signup "banks will bid" style) reuse the same card
+   chrome as everything else — radius, border, shadow, hover-lift. ---- */
+.card {
+  background: var(--surface-card); border-radius: var(--radius-md); padding: 26px;
+  border: 1px solid var(--border); box-shadow: var(--shadow-card); text-align: center;
+  transition: transform 0.35s var(--ease-out), box-shadow 0.35s ease, background 0.2s ease;
+}
+.card:hover { transform: translateY(-4px); box-shadow: var(--shadow-card-lift); background: var(--surface-card-hover); }
+
+/* ---- motion ---- */
+.reveal {
+  opacity: 0; transform: translateY(28px);
+  transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+  will-change: opacity, transform;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600;
+  color: var(--ink-muted); cursor: pointer; margin-bottom: 20px; transition: color 0.2s ease;
+  background: none; border: none; font-family: var(--font-body);
+}
+.back-link:hover { color: var(--gold); }
+
+@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+@keyframes ringPulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.18); } 100% { box-shadow: 0 0 0 12px rgba(217,165,74,0); } }
+@keyframes drift { 0% { transform: translate(0,0); } 50% { transform: translate(20px,-16px); } 100% { transform: translate(0,0); } }
+
+/* ---- step-screen shell — every one of the 15 in-flow screens after the
+   homepage uses this same centered, min-height:100vh frame, plus the same
+   pair of slow-drifting ambient glows so the whole flow reads as one
+   continuous, alive space rather than the homepage being the only screen
+   with any atmosphere. ---- */
+.step-shell {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 80px 24px; box-sizing: border-box; position: relative; overflow: hidden;
+}
+.step-shell--center { text-align: center; }
+.step-shell > .step-content { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; align-items: center; }
+.step-glow { position: absolute; border-radius: 999px; filter: blur(40px); z-index: 0; pointer-events: none; animation: drift 14s ease-in-out infinite; }
+.step-glow--a { top: -80px; right: -100px; width: 360px; height: 360px; background: rgba(217,165,74,0.14); }
+.step-glow--b { bottom: -100px; left: -120px; width: 320px; height: 320px; background: rgba(95,193,232,0.12); animation-delay: -7s; }
+@media (prefers-reduced-motion: reduce) { .step-glow { animation: none; } }
+
+@media (max-width: 640px) {
+  .step-shell { padding: 64px 20px; }
+  .nav { padding: 20px; }
+}

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — Log in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<style>
+  @keyframes waitPulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+  .waiting-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--gold); margin: 0 auto var(--space-5); animation: waitPulse 1.4s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<div class="step-shell">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content container-form">
+
+    <div id="formStage" style="width: 100%;">
+      <h1 class="text-h1 reveal" style="margin: 0 0 12px; text-align: center;">Log in</h1>
+      <p class="text-lead reveal" style="transition-delay:0.05s; margin: 0 0 var(--space-9); text-align: center;">We'll email you a link — no password needed.</p>
+
+      <form id="loginForm" style="width: 100%;">
+        <div class="reveal" style="transition-delay:0.1s; margin-bottom: var(--space-8);">
+          <label class="field-label" for="email">Email</label>
+          <input id="email" class="input" type="email" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <button type="submit" id="sendBtn" class="btn btn-primary btn-block reveal" style="transition-delay:0.15s;">Send magic link</button>
+        <div class="field-error" id="loginError" style="text-align:center; margin-top: var(--space-4);" hidden></div>
+      </form>
+
+      <p class="text-caption reveal" style="transition-delay:0.2s; text-align: center; margin-top: var(--space-7);">New here? <a href="signup.html">Create an account</a></p>
+    </div>
+
+    <div id="waitingPanel" style="width: 100%; text-align: center;" hidden>
+      <div class="waiting-dot"></div>
+      <div class="text-h3" style="margin: 0 0 12px;">Check your email</div>
+      <p class="text-body" style="margin: 0 0 var(--space-3);" id="waitingEmailLine"></p>
+      <p class="text-micro" style="margin: 0 0 var(--space-7);">Click the link we just sent — this page will continue automatically once you do.</p>
+      <a href="#" id="resendLink" class="btn-link">Resend the email</a>
+    </div>
+
+  </div>
+</div>
+
+<script src="assets/js/vendor-supabase.js"></script>
+<script src="assets/js/bidfinance.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script>
+  const formStage = document.getElementById('formStage');
+  const waitingPanel = document.getElementById('waitingPanel');
+  const waitingEmailLine = document.getElementById('waitingEmailLine');
+  const loginError = document.getElementById('loginError');
+  const sendBtn = document.getElementById('sendBtn');
+  const resendLink = document.getElementById('resendLink');
+
+  let currentEmail = '';
+  let pollTimer = null;
+
+  async function continueIntoFlow() {
+    if (pollTimer) clearInterval(pollTimer);
+    const draft = await getOrCreateDraftApplication();
+    const { data: { user } } = await window.sb.auth.getUser();
+    Bidfinance.setState({
+      applicationId: draft.id,
+      email: user.email,
+      name: draft.name || '',
+      mobile: draft.mobile || '',
+    });
+    window.location.href = 'financing-selector.html';
+  }
+
+  async function checkIfLoggedIn() {
+    const { data: { user } } = await window.sb.auth.getUser();
+    if (user && user.is_anonymous === false) {
+      await continueIntoFlow();
+      return true;
+    }
+    return false;
+  }
+
+  async function sendMagicLink(email) {
+    const { error } = await window.sb.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: window.location.origin + window.location.pathname },
+    });
+    if (error) throw error;
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    currentEmail = document.getElementById('email').value.trim();
+    if (!currentEmail) return;
+
+    sendBtn.disabled = true;
+    loginError.hidden = true;
+    try {
+      await sendMagicLink(currentEmail);
+      formStage.hidden = true;
+      waitingPanel.hidden = false;
+      waitingEmailLine.textContent = `We sent a login link to ${currentEmail}.`;
+      pollTimer = setInterval(checkIfLoggedIn, 3000);
+    } catch (err) {
+      console.error(err);
+      loginError.textContent = 'Could not send the link: ' + err.message;
+      loginError.hidden = false;
+      sendBtn.disabled = false;
+    }
+  });
+
+  resendLink.addEventListener('click', async (e) => {
+    e.preventDefault();
+    try {
+      await sendMagicLink(currentEmail);
+      waitingEmailLine.textContent = `Sent again to ${currentEmail}.`;
+    } catch (err) {
+      waitingEmailLine.textContent = 'Could not resend: ' + err.message;
+    }
+  });
+
+  // If the emailed link redirects back to this exact page (or a new tab
+  // shares the same Supabase session via localStorage), pick up
+  // automatically without waiting for the poll. continueIntoFlow()
+  // navigates away itself, so there's nothing further to render here.
+  checkIfLoggedIn();
+</script>
+</body>
+</html>

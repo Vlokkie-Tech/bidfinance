@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — Where should we send your funds?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+</head>
+<body>
+
+<div class="progress-rail"><div class="progress-fill"></div></div>
+
+<div class="step-shell">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content container-form">
+    <div class="step-kicker reveal" style="text-align:center;">Last step</div>
+    <h1 class="text-h1 reveal" style="transition-delay:0.05s; margin: 0 0 12px; text-align: center;">Where should we send your funds?</h1>
+    <p class="text-lead reveal" style="transition-delay:0.1s; margin: 0 0 12px; text-align: center;">This must be a bank account in your name — we'll verify it before funds are released.</p>
+    <p class="text-micro reveal" style="transition-delay:0.15s; margin: 0 0 var(--space-8); text-align: center;">Your progress is saved — you can close this and pick up where you left off.</p>
+
+    <form id="bankForm" style="width: 100%;">
+      <div class="field" style="margin-bottom: var(--space-8);">
+        <div class="reveal" style="transition-delay:0.2s;">
+          <label class="field-label" for="accountHolder">Account holder name</label>
+          <input id="accountHolder" class="input" type="text" readonly>
+          <div class="field-help">This must match the name on your verified ID — accounts in other names can't be linked, to protect you from fraud.</div>
+        </div>
+
+        <div class="reveal" style="transition-delay:0.25s;">
+          <label class="field-label" for="bankSelect">Bank</label>
+          <select id="bankSelect" class="select">
+            <option value="">Select your bank</option>
+            <option>Standard Bank</option>
+            <option>Nedbank</option>
+            <option>Capitec</option>
+            <option>FNB</option>
+            <option>Absa</option>
+            <option>Discovery Bank</option>
+          </select>
+          <div class="field-error" id="bankError" hidden></div>
+        </div>
+
+        <div class="reveal" style="transition-delay:0.3s;">
+          <label class="field-label" for="accountNumber">Account number</label>
+          <input id="accountNumber" class="input" type="text" placeholder="0000000000">
+          <div class="field-error" id="accountError" hidden></div>
+        </div>
+
+        <div class="reveal" style="transition-delay:0.35s;">
+          <label class="field-label" for="accountType">Account type</label>
+          <select id="accountType" class="select">
+            <option>Cheque / Savings</option>
+            <option>Cheque</option>
+            <option>Savings</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="text-micro reveal" style="transition-delay:0.4s; text-align: center; margin: 0 0 var(--space-8);">Your banking details are encrypted and only used to release approved funds.</p>
+
+      <button type="submit" class="btn btn-primary btn-block reveal" style="transition-delay:0.45s;">Confirm bank details</button>
+    </form>
+  </div>
+</div>
+
+<script src="assets/js/vendor-supabase.js"></script>
+<script src="assets/js/bidfinance.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script>
+  Bidfinance.initProgress('bank-details');
+
+  const state = Bidfinance.getState();
+  document.getElementById('accountHolder').value = state.name || 'Thabo Mokoena';
+
+  const bankSelect = document.getElementById('bankSelect');
+  const accountNumber = document.getElementById('accountNumber');
+  const bankError = document.getElementById('bankError');
+  const accountError = document.getElementById('accountError');
+
+  function setError(el, errorEl, message) {
+    if (message) {
+      el.classList.add('has-error');
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+    } else {
+      el.classList.remove('has-error');
+      errorEl.hidden = true;
+    }
+  }
+
+  const submitBtn = document.querySelector('#bankForm button[type="submit"]');
+
+  document.getElementById('bankForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const bankMsg = bankSelect.value ? null : 'Select your bank';
+    const accountMsg = accountNumber.value.trim() ? null : 'Enter a valid account number';
+    setError(bankSelect, bankError, bankMsg);
+    setError(accountNumber, accountError, accountMsg);
+    if (bankMsg || accountMsg) return;
+
+    const accountType = document.getElementById('accountType').value;
+    submitBtn.disabled = true;
+    try {
+      await updateApplication({
+        bank: bankSelect.value,
+        account_number: accountNumber.value.trim(),
+        account_type: accountType,
+      });
+      Bidfinance.setState({
+        bank: bankSelect.value,
+        accountNumber: accountNumber.value.trim(),
+        accountType,
+      });
+      window.location.href = 'confirm-details.html';
+    } catch (err) {
+      console.error(err);
+      setError(accountNumber, accountError, 'Could not save: ' + err.message);
+      submitBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

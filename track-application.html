@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — Your application</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<style>
+  .ref-code { font-family: var(--font-mono); font-size: 14px; color: var(--ink-muted); }
+  .timeline-row { display: flex; gap: 20px; }
+  .timeline-rail { display: flex; flex-direction: column; align-items: center; width: 12px; }
+  .timeline-dot { width: 10px; height: 10px; border-radius: var(--radius-pill); flex-shrink: 0; box-sizing: border-box; }
+  .timeline-dot.filled { background: var(--gold); }
+  .timeline-dot.declined { background: var(--error); }
+  .timeline-dot.hollow { background: transparent; border: 1.5px solid var(--border-strong); }
+  .timeline-line { width: 1px; flex: 1; background: var(--border); margin: 6px 0; min-height: 24px; }
+  .timeline-body { padding-bottom: var(--space-9); }
+  .timeline-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .timeline-status { font-size: 14px; color: var(--ink-muted); line-height: 1.5; }
+  .help-row { display: flex; gap: 14px; }
+</style>
+</head>
+<body>
+
+<div class="step-shell">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content" style="max-width: 460px;">
+    <div class="reveal" style="text-align: center; margin-bottom: var(--space-10);">
+      <h1 class="text-h1" style="margin: 0 0 12px;">Your application</h1>
+      <div class="ref-code" id="refCode"></div>
+    </div>
+
+    <div id="loadingLine" class="text-body" style="text-align:center;">Loading your application…</div>
+    <div id="emptyState" style="text-align:center;" hidden>
+      <p class="text-body" style="margin: 0 0 var(--space-6);">We couldn't find an application for this account yet.</p>
+      <a href="index.html" class="btn btn-primary">Start an application</a>
+    </div>
+
+    <div id="timeline" style="display: flex; flex-direction: column; width: 100%;"></div>
+
+    <div id="helpSection" class="reveal" style="transition-delay:0.3s; margin-top: var(--space-6); width: 100%;" hidden>
+      <div style="font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: var(--space-5); text-align: center;">Need help?</div>
+      <div class="help-row">
+        <a href="#" class="btn btn-outline btn-block" style="text-align: center;" id="whatsappBtn">WhatsApp us</a>
+        <a href="#" class="btn btn-outline btn-block" style="text-align: center;" id="callBtn">Call us</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/vendor-supabase.js"></script>
+<script src="assets/js/bidfinance.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script>
+  function stepState(app, step) {
+    const s = app.status;
+    const idsUploaded = !!app.id_document_url;
+    if (step === 'submitted') return 'done';
+    if (step === 'identity') return idsUploaded ? 'done' : 'current';
+    if (step === 'reviewing') return (s === 'submitted' || s === 'reviewing') ? 'current' : 'done';
+    if (step === 'final') {
+      if (s === 'submitted' || s === 'reviewing') return 'upcoming';
+      return 'done'; // approved or funds_released
+    }
+    if (step === 'funds') return s === 'funds_released' ? 'done' : 'upcoming';
+  }
+
+  function buildSteps(app) {
+    const bank = app.selected_bank || 'The bank';
+    const idsUploaded = !!app.id_document_url;
+
+    if (app.status === 'declined') {
+      return [
+        { title: 'Submitted', status: 'Your application was received.', dot: 'filled' },
+        { title: 'Identity verified', status: idsUploaded ? 'Your ID and selfie checks passed.' : 'Still waiting on your ID.', dot: idsUploaded ? 'filled' : 'hollow' },
+        { title: 'Bank reviewing', status: `${bank} reviewed your application.`, dot: 'filled' },
+        { title: 'Application declined', status: "This bank wasn't able to approve your application this time — you can adjust your amount and try again.", dot: 'declined', muted: false },
+      ];
+    }
+
+    return [
+      { title: 'Submitted', status: 'Your application was received.', dot: 'filled' },
+      { title: 'Identity verified', status: idsUploaded ? 'Your ID and selfie checks passed.' : 'Still waiting on your ID.', dot: idsUploaded ? 'filled' : 'hollow' },
+      {
+        title: 'Bank reviewing',
+        status: stepState(app, 'reviewing') === 'done' ? `${bank} finished reviewing your application.` : `${bank} is reviewing your application.`,
+        dot: 'filled', muted: false,
+      },
+      {
+        title: 'Final approval',
+        status: stepState(app, 'final') === 'done' ? 'Approved — your funds are being arranged.' : "Awaiting the bank's final decision.",
+        dot: stepState(app, 'final') === 'upcoming' ? 'hollow' : 'filled', muted: stepState(app, 'final') === 'upcoming',
+      },
+      {
+        title: 'Funds released',
+        status: stepState(app, 'funds') === 'done' ? 'Your funds have been paid out.' : 'Funds are paid out once approved.',
+        dot: stepState(app, 'funds') === 'done' ? 'filled' : 'hollow', muted: stepState(app, 'funds') !== 'done',
+      },
+    ];
+  }
+
+  function renderTimeline(app) {
+    const steps = buildSteps(app);
+    const timeline = document.getElementById('timeline');
+    steps.forEach((step, i) => {
+      const isLast = i === steps.length - 1;
+      const row = document.createElement('div');
+      row.className = 'timeline-row reveal';
+      row.style.transitionDelay = (0.05 + i * 0.05) + 's';
+      row.innerHTML = `
+        <div class="timeline-rail">
+          <div class="timeline-dot ${step.dot}"></div>
+          ${!isLast ? '<div class="timeline-line"></div>' : ''}
+        </div>
+        <div class="timeline-body">
+          <div class="timeline-title" style="color: ${step.muted ? 'var(--ink-muted)' : 'var(--ink)'};">${step.title}</div>
+          <div class="timeline-status">${step.status}</div>
+        </div>
+      `;
+      timeline.appendChild(row);
+    });
+    Bidfinance.observeReveal(timeline);
+  }
+
+  (async () => {
+    const loadingLine = document.getElementById('loadingLine');
+    const emptyState = document.getElementById('emptyState');
+    const helpSection = document.getElementById('helpSection');
+
+    try {
+      const app = await getLatestApplication();
+      loadingLine.hidden = true;
+
+      if (!app || app.status === 'draft') {
+        emptyState.hidden = false;
+        return;
+      }
+
+      document.getElementById('refCode').textContent = app.reference || '—';
+      renderTimeline(app);
+      helpSection.hidden = false;
+    } catch (err) {
+      console.error(err);
+      loadingLine.textContent = 'Could not load your application: ' + err.message;
+    }
+  })();
+
+  document.getElementById('whatsappBtn')?.addEventListener('click', (e) => e.preventDefault());
+  document.getElementById('callBtn')?.addEventListener('click', (e) => e.preventDefault());
+</script>
+</body>
+</html>

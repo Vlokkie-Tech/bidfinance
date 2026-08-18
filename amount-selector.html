@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — How much do you need?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<style>
+  .amt-slider, .term-slider { -webkit-appearance: none; appearance: none; outline: none; }
+  .amt-slider { width: 100%; height: 6px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.1); margin: 0 0 var(--space-4); }
+  .amt-slider::-webkit-slider-thumb, .term-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 44px; height: 44px; border-radius: 999px; background: transparent; border: none; cursor: pointer;
+  }
+  .amt-slider::-webkit-slider-thumb { background-image: radial-gradient(circle, var(--gold) 0 8px, var(--surface-0) 8px 11px, transparent 11px 22px); filter: drop-shadow(0 2px 6px var(--gold-glow)); }
+  .amt-slider::-moz-range-thumb { width: 44px; height: 44px; border-radius: 999px; background-image: radial-gradient(circle, var(--gold) 0 8px, var(--surface-0) 8px 11px, transparent 11px 22px); border: none; cursor: pointer; filter: drop-shadow(0 2px 6px var(--gold-glow)); }
+  .term-slider { width: 60%; margin: 0 auto; display: block; height: 3px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.08); }
+  .term-slider::-webkit-slider-thumb { background-image: radial-gradient(circle, var(--gold) 0 5px, var(--surface-0) 5px 7px, transparent 7px 22px); filter: drop-shadow(0 1px 4px rgba(217,165,74,0.45)); }
+  .term-slider::-moz-range-thumb { width: 44px; height: 44px; border-radius: 999px; background-image: radial-gradient(circle, var(--gold) 0 5px, var(--surface-0) 5px 7px, transparent 7px 22px); border: none; cursor: pointer; filter: drop-shadow(0 1px 4px rgba(217,165,74,0.45)); }
+
+  .amount-label { transition: transform 0.15s var(--ease-out); }
+  .amount-label.pulse { transform: scale(1.04); }
+  .range-caps { display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<div class="progress-rail"><div class="progress-fill"></div></div>
+
+<div class="step-shell step-shell--center">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content">
+    <div class="step-kicker reveal" id="kicker"></div>
+    <h1 class="text-h1 reveal" style="transition-delay:0.05s; margin: 0 0 var(--space-9);">How much do you need?</h1>
+
+    <div style="width: 100%; max-width: 520px;">
+      <div class="text-stat amount-label reveal" style="transition-delay:0.1s; text-align:center; margin-bottom: var(--space-6);" id="amountLabel"></div>
+
+      <input type="range" class="amt-slider reveal" style="transition-delay:0.15s;" id="amountSlider" min="50000" max="5000000" step="10000">
+
+      <div class="range-caps text-micro reveal" style="transition-delay:0.15s; margin-bottom: var(--space-10);">
+        <span>R50,000</span>
+        <span>R5,000,000</span>
+      </div>
+
+      <div class="text-caption reveal" style="transition-delay:0.2s; text-align:center; margin-bottom: var(--space-3);" id="termLabel"></div>
+      <input type="range" class="term-slider reveal" style="transition-delay:0.2s;" id="termSlider" min="5" max="30" step="5">
+    </div>
+
+    <button id="continueBtn" class="btn btn-primary reveal" style="transition-delay:0.25s; margin-top: var(--space-9);">Continue</button>
+    <div class="field-error" id="saveError" style="text-align:center; margin-top: var(--space-4);" hidden></div>
+  </div>
+</div>
+
+<script src="assets/js/vendor-supabase.js"></script>
+<script src="assets/js/bidfinance.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script>
+  Bidfinance.initProgress('amount-selector');
+
+  const state = Bidfinance.getState();
+  const subjectLabel = state.subject.charAt(0).toUpperCase() + state.subject.slice(1);
+  document.getElementById('kicker').textContent = `Financing a ${subjectLabel}`;
+
+  const amountSlider = document.getElementById('amountSlider');
+  const termSlider = document.getElementById('termSlider');
+  const amountLabel = document.getElementById('amountLabel');
+  const termLabel = document.getElementById('termLabel');
+
+  let amount = state.amount;
+  let term = state.term;
+  amountSlider.value = amount;
+  termSlider.value = term;
+
+  function renderAmount() {
+    amountLabel.textContent = Bidfinance.formatMoney(amount);
+    amountLabel.classList.add('pulse');
+    setTimeout(() => amountLabel.classList.remove('pulse'), 150);
+  }
+  function renderTerm() {
+    termLabel.textContent = `Repaid over ${term} years`;
+  }
+
+  renderAmount();
+  renderTerm();
+
+  amountSlider.addEventListener('input', (e) => { amount = Number(e.target.value); renderAmount(); });
+  termSlider.addEventListener('input', (e) => { term = Number(e.target.value); renderTerm(); });
+
+  const continueBtn = document.getElementById('continueBtn');
+  const saveError = document.getElementById('saveError');
+
+  continueBtn.addEventListener('click', async () => {
+    continueBtn.disabled = true;
+    saveError.hidden = true;
+    try {
+      await updateApplication({ amount, term });
+      Bidfinance.setState({ amount, term });
+      window.location.href = 'id-scan.html';
+    } catch (err) {
+      console.error(err);
+      saveError.textContent = 'Could not save: ' + err.message;
+      saveError.hidden = false;
+      continueBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidfinance — Your offers are in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<style>
+  .offers-list { display: flex; flex-direction: column; width: 100%; }
+  .offer-select-btn { flex-shrink: 0; padding: 14px 28px; }
+</style>
+</head>
+<body>
+
+<div class="progress-rail"><div class="progress-fill"></div></div>
+
+<div class="step-shell step-shell--center">
+  <div class="step-glow step-glow--a"></div>
+  <div class="step-glow step-glow--b"></div>
+
+  <div class="step-content" style="max-width: 640px;">
+    <div class="step-kicker reveal" id="kicker"></div>
+    <h1 class="text-h1 reveal" style="transition-delay:0.05s; margin: 0 0 12px;">Your offers are in</h1>
+    <p class="text-lead reveal" style="transition-delay:0.1s; margin: 0 0 var(--space-9);">3 banks bid on your application. Here's how they compare.</p>
+
+    <div class="offers-list" id="offersList"></div>
+    <div class="field-error" id="saveError" style="text-align:center; margin-top: var(--space-4);" hidden></div>
+
+    <div class="text-caption reveal" style="transition-delay:0.3s; margin-top: var(--space-8);">Selecting one offer won't cancel the others — you can come back and compare again before signing.</div>
+    <div class="text-caption reveal" style="transition-delay:0.34s; margin-top: 8px;">Only the banks shown here have received your details.</div>
+    <div class="text-caption reveal" style="transition-delay:0.38s; margin-top: 8px;">No obligation — compare and choose freely.</div>
+  </div>
+</div>
+
+<script src="assets/js/vendor-supabase.js"></script>
+<script src="assets/js/bidfinance.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script>
+  Bidfinance.initProgress('offers');
+
+  const state = Bidfinance.getState();
+  const subjectLabel = state.subject.charAt(0).toUpperCase() + state.subject.slice(1);
+  document.getElementById('kicker').textContent =
+    `${subjectLabel} · ${Bidfinance.formatMoney(state.amount)} over ${state.term} years`;
+
+  const offers = Bidfinance.computeOffers(state.subject, state.amount);
+  const list = document.getElementById('offersList');
+
+  offers.forEach((offer, i) => {
+    const row = document.createElement('div');
+    row.className = 'offer-row reveal';
+    row.style.transitionDelay = (0.15 + i * 0.06) + 's';
+    row.dataset.best = String(offer.isBest);
+    row.innerHTML = `
+      <div style="text-align:left;">
+        <div style="display:flex; align-items:baseline; gap:10px; margin-bottom:8px;">
+          <div class="offer-bank">${offer.name}</div>
+          ${offer.isBest ? '<div class="offer-tag">Lowest rate</div>' : ''}
+        </div>
+        <div class="offer-rate">${offer.rate}%</div>
+        <div class="text-caption">Est. ${Bidfinance.formatMoney(offer.monthly)} / month</div>
+      </div>
+      <button class="btn btn-outline offer-select-btn" data-bank="${offer.name}" data-rate="${offer.rate}" data-monthly="${offer.monthly}">Select</button>
+    `;
+    list.appendChild(row);
+  });
+
+  const saveError = document.getElementById('saveError');
+
+  list.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-bank]');
+    if (!btn) return;
+    list.querySelectorAll('button[data-bank]').forEach((b) => b.disabled = true);
+    saveError.hidden = true;
+    try {
+      await updateApplication({
+        selected_bank: btn.dataset.bank,
+        selected_rate: Number(btn.dataset.rate),
+        selected_monthly: Number(btn.dataset.monthly),
+      });
+      Bidfinance.setState({
+        selectedBank: btn.dataset.bank,
+        selectedRate: Number(btn.dataset.rate),
+        selectedMonthly: Number(btn.dataset.monthly),
+      });
+      window.location.href = 'confirm-sign.html';
+    } catch (err) {
+      console.error(err);
+      saveError.textContent = 'Could not save your selection: ' + err.message;
+      saveError.hidden = false;
+      list.querySelectorAll('button[data-bank]').forEach((b) => b.disabled = false);
+    }
+  });
+
+  Bidfinance.observeReveal(list);
+</script>
+</body>
+</html>
